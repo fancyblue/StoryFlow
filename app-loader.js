@@ -36,7 +36,7 @@
     { src: './src/ui/anchored-menu.js?v=20261103-a12', owner: 'ui' },
     { src: './src/ui/app-ux.js?v=20261107-a4', owner: 'ui' },
     { src: './src/source/source-relink.js?v=20261203-a4', owner: 'source' },
-    { src: './src/connection/connection-ui.js?v=20261203-a5', owner: 'connection' },
+    { src: './src/connection/connection-ui.js?v=20261203-a6', owner: 'connection' },
     { src: './src/connection/logout-unload-settings.js?v=20261016-a7', owner: 'connection' },
     { src: './src/settings/settings-page.js?v=20261016-a12', owner: 'settings' },
     { id: 'storyflowPlatformSettingsJs', src: './src/settings/platform-settings.js?v=20261106-a1', owner: 'settings' },
