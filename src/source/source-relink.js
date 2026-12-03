@@ -2,7 +2,7 @@
 // A detached chapter keeps its text and can later be linked back to the same
 // Google Docs heading without creating a duplicate chapter or hitting a dead-end error.
 (function () {
-  const { normalizeTitle } = window.StoryFlowShared;
+  const { normalizeTitle, confirmedRangeChanged } = window.StoryFlowShared;
   const baseImportSelectedTab = window.importSelectedTab;
   if (typeof baseImportSelectedTab !== 'function') return;
 
@@ -12,22 +12,6 @@
   function clone(value) {
     try { return structuredClone(value); }
     catch (_) { return value ? JSON.parse(JSON.stringify(value)) : value; }
-  }
-
-  function blockSignature(block) {
-    return `${block?.raw || ''}\u0000${block?.strongBoundaryAfter ? '1' : '0'}`;
-  }
-
-  function confirmedRangeChanged(chapter, nextDraft) {
-    const confirmed = Number(chapter?.confirmedBlockCount || 0);
-    if (!confirmed) return false;
-    const before = parseBlocks(chapter.draft || '');
-    const after = parseBlocks(nextDraft || '');
-    if (before.length < confirmed || after.length < confirmed) return true;
-    for (let index = 0; index < confirmed; index += 1) {
-      if (blockSignature(before[index]) !== blockSignature(after[index])) return true;
-    }
-    return false;
   }
 
   function sourceFor(doc, tab, incoming) {

@@ -143,7 +143,7 @@
         const object = inlineObjects?.[objectId];
         const title = object?.inlineObjectProperties?.embeddedObject?.title || '圖片';
         markdown += `![${title}](storyflow-google-image:${objectId})`; plain += '[圖片]';
-        warnings.add('原稿含有 Google Docs 內嵌圖片；目前會先保留圖片位置，圖片檔下載會在後續版本接上。');
+        warnings.add('原稿含有 Google Docs 內嵌圖片；目前會保留圖片位置。');
       }
     }
     return { markdown: markdown.trimEnd(), plain: plain.trimEnd(), namedStyle, empty: !plain.trim() && !markdown.trim() };
@@ -211,6 +211,10 @@
     };
   }
 
+  // The one Google Docs → chapters parser. Whole-work source sync (project-source-sync.js)
+  // used to carry its own copy of everything from escapeMarkdown down; the two had already
+  // drifted in their inline-image warning, so a sync and an import of the same document could
+  // describe it differently. It now calls this through StoryFlowIntegrations.flattenGoogleDocTabs.
   function flattenTabs(tabs, depth = 0, output = []) {
     for (const tab of tabs || []) {
       const parsed = chaptersFromTab(tab);
@@ -460,7 +464,7 @@
 
   Object.assign(StoryFlowIntegrations, {
     requestAccessToken, restoreGoogleAccess, inspectGoogleDoc, refreshChapterSource,
-    pickerApiKey, setPickerApiKey, hasGoogleToken: () => Boolean(accessToken),
+    pickerApiKey, setPickerApiKey, hasGoogleToken: () => Boolean(accessToken), flattenGoogleDocTabs: flattenTabs,
     pickDrivePhotos, fetchDrivePhoto, listDriveFolders, describeDriveFolder, listDriveFolderPhotos,
     DRIVE_PHOTO_TYPES, DRIVE_READONLY_SCOPE
   });

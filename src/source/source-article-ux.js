@@ -7,21 +7,9 @@
     catch (_) { return null; }
   }
 
-  function normalize(value) {
-    return String(value || '').trim().replace(/\s+/g, ' ');
-  }
-
-  function isBlankStarter() {
-    if (!Array.isArray(state?.chapters) || state.chapters.length !== 1) return false;
-    const chapter = state.chapters[0];
-    return Boolean(chapter && !chapter.source && !chapter.detachedSource
-      && !String(chapter.draft || '').trim() && !(chapter.parts || []).length);
-  }
-
-  function meaningfulManualChapter(chapter) {
-    return Boolean(chapter && !chapter.source && !chapter.detachedSource
-      && (String(chapter.draft || '').trim() || (chapter.parts || []).length));
-  }
+  // Owned by project-source-sync.js, which loads first; this file used to restate all three.
+  const { normalizeTitle: normalize } = window.StoryFlowShared;
+  const { isBlankStarter, meaningfulManualChapter } = window.StoryFlowProjectSourceSync;
 
   function hasSelectedArticle() {
     try {
