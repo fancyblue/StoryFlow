@@ -110,14 +110,20 @@
     rail.style.setProperty('--sf-rail-gutter', `${Math.max(0, gutter)}px`);
   }, true);
 
+  // Listened for in the capture phase: the button's own handler (workspace-ux.js) stops the
+  // click from bubbling so the outside-click close does not shut the menu it just opened, and
+  // a bubbling listener here never ran — opening from the keyboard left focus on the button.
+  // The frame below runs after that handler has opened the menu.
   document.addEventListener('click', event => {
-    if (event.target.closest?.('#quickSwitchProjectBtn')) {
-      requestAnimationFrame(() => {
-        enhanceQuickSwitch();
-        const menu = document.getElementById('workspaceProjectQuickSwitch');
-        if (menu && !menu.hidden && event.detail === 0) visibleMenuItems(menu)[0]?.focus();
-      });
-    }
+    if (!event.target.closest?.('#quickSwitchProjectBtn')) return;
+    requestAnimationFrame(() => {
+      enhanceQuickSwitch();
+      const menu = document.getElementById('workspaceProjectQuickSwitch');
+      if (menu && !menu.hidden && event.detail === 0) visibleMenuItems(menu)[0]?.focus();
+    });
+  }, true);
+
+  document.addEventListener('click', event => {
     if (event.target.closest?.('.publishing-filter')) requestAnimationFrame(syncPublishingFilters);
   });
 
