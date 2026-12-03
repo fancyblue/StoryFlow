@@ -180,6 +180,28 @@ function parseBlocks(text) {
   return blocks;
 }
 
+// Whether a source update would change any block the writer has already confirmed in a
+// split. Source sync (project-source-sync.js), relinking (source-relink.js) and manual source
+// edits (source-flow.js) each decide from this whether a change needs the confirmed-range
+// warning, so it lives beside parseBlocks rather than in each of them: the three copies it
+// replaced were identical, and a drift between them would let one path overwrite confirmed
+// text without the warning the others give.
+function blockSignature(block) {
+  return `${block?.raw || ''}\u0000${block?.strongBoundaryAfter ? '1' : '0'}`;
+}
+
+function confirmedRangeChanged(chapter, nextDraft) {
+  const confirmed = Number(chapter?.confirmedBlockCount || 0);
+  if (!confirmed) return false;
+  const before = parseBlocks(chapter.draft || '');
+  const after = parseBlocks(nextDraft || '');
+  if (before.length < confirmed || after.length < confirmed) return true;
+  for (let index = 0; index < confirmed; index += 1) {
+    if (blockSignature(before[index]) !== blockSignature(after[index])) return true;
+  }
+  return false;
+}
+
 function stripParagraphIndent(text) {
   return String(text || '').replace(/^(?:　{1,2}| {1,4})/, '');
 }
