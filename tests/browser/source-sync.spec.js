@@ -19,6 +19,37 @@ test('source diff explains same-count text replacements', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+// Sync, relink and manual source edits all ask this one function (src/core/app.js) whether a
+// change reaches text the writer has already confirmed; it used to be copied into each of them.
+test('the confirmed-range check sees changes inside confirmed blocks only', async ({ page }) => {
+  const pageErrors = await prepare(page);
+  await gotoWorkbench(page);
+  const results = await page.evaluate(() => {
+    const chapter = { draft: '第一段。\n第二段。\n\n第三段。', confirmedBlockCount: 2 };
+    return {
+      nothingConfirmed: confirmedRangeChanged({ ...chapter, confirmedBlockCount: 0 }, '全部改寫。'),
+      sameText: confirmedRangeChanged(chapter, chapter.draft),
+      afterConfirmed: confirmedRangeChanged(chapter, '第一段。\n第二段。\n\n第三段改寫。'),
+      insideConfirmed: confirmedRangeChanged(chapter, '第一段改寫。\n第二段。\n\n第三段。'),
+      sceneBreakMoved: confirmedRangeChanged(chapter, '第一段。\n\n第二段。\n\n第三段。'),
+      sceneBreakAtEdgeRemoved: confirmedRangeChanged(chapter, '第一段。\n第二段。\n第三段。'),
+      shortened: confirmedRangeChanged(chapter, '第一段。'),
+      copies: ['blockSignature', 'confirmedRangeChanged'].map(name => typeof window[name])
+    };
+  });
+  expect(results).toEqual({
+    nothingConfirmed: false,
+    sameText: false,
+    afterConfirmed: false,
+    insideConfirmed: true,
+    sceneBreakMoved: true,
+    sceneBreakAtEdgeRemoved: true,
+    shortened: true,
+    copies: ['function', 'function']
+  });
+  expect(pageErrors).toEqual([]);
+});
+
 test('source sync offers a one-time undo for the active project', async ({ page }) => {
   const pageErrors = await prepare(page);
   await page.goto('/tests/source-sync-history-core.html');

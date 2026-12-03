@@ -486,22 +486,6 @@
     return output;
   }
 
-  function blockSignature(block) {
-    return `${block?.raw || ''}\u0000${block?.strongBoundaryAfter ? '1' : '0'}`;
-  }
-
-  function confirmedRangeChanged(chapter, nextDraft) {
-    const confirmed = Number(chapter?.confirmedBlockCount || 0);
-    if (!confirmed) return false;
-    const before = parseBlocks(chapter.draft || '');
-    const after = parseBlocks(nextDraft || '');
-    if (before.length < confirmed || after.length < confirmed) return true;
-    for (let index = 0; index < confirmed; index += 1) {
-      if (blockSignature(before[index]) !== blockSignature(after[index])) return true;
-    }
-    return false;
-  }
-
   function chapterBelongsToScope(chapter, scope) {
     const source = chapter?.source || chapter?.detachedSource;
     return source?.id === scope.docId && source?.tabId === scope.tabId;
