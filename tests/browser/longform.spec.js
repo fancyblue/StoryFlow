@@ -548,13 +548,17 @@ test('works cards report publishing progress per content type using publishing r
 // button, a click elsewhere closes without moving focus, and both leave it marked collapsed.
 // Opening from the keyboard puts focus on the first work, which ui-system.js does from a
 // capture-phase listener because the button's own handler stops the click from bubbling.
+// The menu renders its own 新增作品, and a switch to a visual work closes it through the owner.
 test('the work switcher focuses its first work when opened from the keyboard, and closes on Escape or an outside click', async ({ page }) => {
   const pageErrors = await prepare(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
-  await page.evaluate(() => {
+  const visualId = await page.evaluate(() => {
+    const visual = StoryFlowProjects.createProject({ title: '圖文集', contentMode: 'visual' }, { quiet: true });
     StoryFlowProjects.createProject({ title: '第一部' }, { quiet: true });
-    StoryFlowProjects.createProject({ title: '第二部' }, { quiet: true });
+    const second = StoryFlowProjects.createProject({ title: '第二部' }, { quiet: true });
+    StoryFlowProjects.switchProject(second.id);
+    return visual.id;
   });
   await page.locator('.nav-item[data-view="workspace"]').click();
 
@@ -566,6 +570,10 @@ test('the work switcher focuses its first work when opened from the keyboard, an
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   // Opening from the keyboard moves focus to the first work it can switch to.
   await expect(menu.locator('.workspace-project-quick-switch-item:not([disabled])').first()).toBeFocused();
+  // The menu renders its one 新增作品 itself, straight under its title.
+  await expect(menu.locator('#workspaceQuickNewProject')).toHaveCount(1);
+  expect(await menu.evaluate(element => [...element.children].slice(0, 2).map(child => child.className)))
+    .toEqual(['workspace-project-quick-switch-title', 'workspace-project-quick-switch-new']);
 
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -577,6 +585,15 @@ test('the work switcher focuses its first work when opened from the keyboard, an
   await expect(menu).toBeVisible();
   await expect(button).toBeFocused();
   await page.locator('#workspaceView > .topbar').evaluate(element => element.click());
+  await expect(menu).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+  // Switching to a visual work while the menu is open hides the longform switcher, and closes
+  // its menu through the same owner, so the hidden button is not left marked expanded.
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await page.evaluate(id => StoryFlowProjects.switchProject(id), visualId);
+  await expect(page.locator('#visualProjectSwitchBtn')).toBeVisible();
   await expect(menu).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(pageErrors).toEqual([]);

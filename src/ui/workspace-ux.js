@@ -165,6 +165,15 @@
     const projects = projectList();
     const activeId = activeProjectId();
     menu.innerHTML = '<div class="workspace-project-quick-switch-title">切換作品</div>';
+    // 新增作品 is part of the menu, rendered with it on every open. It needs no handler of its
+    // own: navigation.js routes every new-work button, this one included, through the guarded
+    // new-work flow from a capture-phase listener.
+    const add = document.createElement('button');
+    add.id = 'workspaceQuickNewProject';
+    add.type = 'button';
+    add.className = 'workspace-project-quick-switch-new';
+    add.innerHTML = '<span aria-hidden="true">＋</span><strong>新增作品</strong>';
+    menu.appendChild(add);
 
     if (!projects.length) {
       const empty = document.createElement('div');
