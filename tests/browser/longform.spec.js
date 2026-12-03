@@ -586,6 +586,40 @@ test('the work switcher focuses its first work when opened from the keyboard, an
 // that project-source-sync.js removed on its first render. The capture handler in
 // workspace-project-ux.js was already what opened the chooser; with the row gone, it is the
 // only path, so it is pinned here.
+// One closeQuickSwitch (workspace-ux.js) serves every caller: Escape hands focus back to the
+// button, a click elsewhere closes without moving focus, and both leave it marked collapsed.
+test('the work switcher closes on Escape with focus restored and on an outside click', async ({ page }) => {
+  const pageErrors = await prepare(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => {
+    StoryFlowProjects.createProject({ title: '第一部' }, { quiet: true });
+    StoryFlowProjects.createProject({ title: '第二部' }, { quiet: true });
+  });
+  await page.locator('.nav-item[data-view="workspace"]').click();
+
+  const button = page.locator('#quickSwitchProjectBtn');
+  const menu = page.locator('#workspaceProjectQuickSwitch');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.locator('.workspace-project-quick-switch-item:not([disabled])').first()).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await expect(button).toBeFocused();
+
+  await button.click();
+  await expect(menu).toBeVisible();
+  await page.locator('#workspaceView > .topbar').evaluate(element => element.click());
+  await expect(menu).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(pageErrors).toEqual([]);
+});
+
 test('an empty work offers its first article from the workbench', async ({ page }) => {
   const pageErrors = await prepare(page);
   await page.setViewportSize({ width: 1440, height: 900 });
