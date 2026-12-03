@@ -4,12 +4,6 @@
 (function () {
   const INTEGRATION_SESSION_KEY = 'storyflow.integration-bootstrap.v1';
 
-  function closeQuickSwitch() {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    if (menu) menu.hidden = true;
-    document.getElementById('quickSwitchProjectBtn')?.setAttribute('aria-expanded', 'false');
-  }
-
   function hasIntegrationSettings() {
     if (String(window.STORYFLOW_CONFIG?.googleClientId || '').trim()) return true;
     try {
@@ -151,7 +145,7 @@
   window.addEventListener('storyflow:projects-changed', () => window.setTimeout(sync, 0));
   window.addEventListener('storyflow:view-changed', () => window.setTimeout(sync, 0));
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeQuickSwitch();
+    if (event.key === 'Escape') window.StoryFlowWorkspaceTitle?.closeQuickSwitch?.();
   });
 
   sync();

@@ -219,12 +219,6 @@
     }
   }
 
-  function closeQuickSwitch() {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    if (menu) menu.hidden = true;
-    document.getElementById('quickSwitchProjectBtn')?.setAttribute('aria-expanded', 'false');
-  }
-
   function decorateQuickSwitchMenu() {
     const menu = document.getElementById('workspaceProjectQuickSwitch');
     if (!menu || menu.hidden) return;
