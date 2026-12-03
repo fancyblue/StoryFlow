@@ -560,3 +560,30 @@ test('the sidebar connection row shows where the pointer and the keyboard are', 
   await expect.poll(background).toBe('rgb(244, 241, 233)');
   expect(pageErrors).toEqual([]);
 });
+
+// The sidebar's 離開此裝置 is built by connection-ui.js but handled only by
+// StoryFlowLogout.leaveDevice() (logout-unload-settings.js), the same flow Settings uses:
+// its confirmation, and nothing cleared when it is declined.
+test('the sidebar leave-device button runs the one leave-device flow', async ({ page }) => {
+  const pageErrors = await prepare(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const leave = page.locator('#sidebarLogoutBtn');
+  await expect(leave).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('storyflow.google.session.v1', '1'));
+
+  const messages = [];
+  page.once('dialog', dialog => { messages.push(dialog.message()); dialog.dismiss(); });
+  await leave.click();
+  await expect.poll(() => messages.length).toBe(1);
+  expect(messages[0]).toContain('不會修改或刪除資料夾內的 settings.json、workspace.json 或 Markdown');
+  expect(await page.evaluate(() => sessionStorage.getItem('storyflow.google.session.v1'))).toBe('1');
+  expect(new URL(page.url()).searchParams.has('storyflow-left')).toBe(false);
+
+  page.once('dialog', dialog => { messages.push(dialog.message()); dialog.accept(); });
+  await leave.click();
+  await page.waitForURL(url => url.searchParams.get('storyflow-left') === '1');
+  expect(messages).toHaveLength(2);
+  expect(await page.evaluate(() => sessionStorage.getItem('storyflow.google.session.v1'))).toBeNull();
+  expect(pageErrors).toEqual([]);
+});
