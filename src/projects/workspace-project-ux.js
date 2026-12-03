@@ -1,6 +1,6 @@
-// Workspace project UX keeps the quick-switch menu's "新增作品" action present after the renderer
-// rebuilds the menu on every open. This layer also owns the empty-workspace
-// onboarding hand-off so it does not depend on a source button that may be removed.
+// Workspace project UX owns the empty-workspace onboarding hand-off so it does not depend on a
+// source button that may be removed. (The 切換作品 menu, its 新增作品 action and its close are
+// workspace-ux.js's.)
 (function () {
   const INTEGRATION_SESSION_KEY = 'storyflow.integration-bootstrap.v1';
 
@@ -81,45 +81,6 @@
     return true;
   }
 
-  function createNewProject(event) {
-    event?.preventDefault?.();
-    event?.stopPropagation?.();
-    window.StoryFlowStartNewWork?.();
-  }
-
-  function ensureNewProjectAction() {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    if (!menu || menu.hidden) return;
-
-    let add = document.getElementById('workspaceQuickNewProject');
-    if (!add) {
-      add = document.createElement('button');
-      add.id = 'workspaceQuickNewProject';
-      add.type = 'button';
-      add.className = 'workspace-project-quick-switch-new';
-      add.innerHTML = '<span aria-hidden="true">＋</span><strong>新增作品</strong>';
-      add.addEventListener('click', createNewProject);
-    }
-
-    const title = menu.querySelector('.workspace-project-quick-switch-title');
-    if (add.parentElement !== menu) {
-      if (title) title.insertAdjacentElement('afterend', add);
-      else menu.prepend(add);
-    }
-  }
-
-  function bindToggle() {
-    const button = document.getElementById('quickSwitchProjectBtn');
-    if (!button || button.dataset.newProjectBound === '1') return;
-    button.dataset.newProjectBound = '1';
-    button.addEventListener('click', () => window.setTimeout(ensureNewProjectAction, 0));
-  }
-
-  function sync() {
-    bindToggle();
-    ensureNewProjectAction();
-  }
-
   // The empty workspace CTA opens the source chooser directly. Without integration
   // settings, this CTA routes to Settings as the user expects.
   document.addEventListener('click', event => {
@@ -141,14 +102,6 @@
       showSettings('Google Docs 需要先載入 StoryFlow 設定；完成後即可回來選擇文件。');
     }
   }, true);
-
-  window.addEventListener('storyflow:projects-changed', () => window.setTimeout(sync, 0));
-  window.addEventListener('storyflow:view-changed', () => window.setTimeout(sync, 0));
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') window.StoryFlowWorkspaceTitle?.closeQuickSwitch?.();
-  });
-
-  sync();
 
   window.StoryFlowSourceOnboarding = {
     hasIntegrationSettings,
