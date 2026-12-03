@@ -11,11 +11,6 @@
   function folderConnected() { return Boolean(document.getElementById('folderDot')?.classList.contains('connected')); }
   function googleRestoring() { return /恢復/.test(originalGoogleStatus()?.textContent || ''); }
 
-  function hasSessionHint(key) {
-    try { return sessionStorage.getItem(key) === '1'; }
-    catch (_) { return false; }
-  }
-
   function ensureSidebarStatus() {
     const sidebar = document.querySelector('.sidebar');
     if (!sidebar || document.getElementById('sidebarConnectionStatus')) return;
