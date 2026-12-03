@@ -544,13 +544,11 @@ test('works cards report publishing progress per content type using publishing r
   expect(pageErrors).toEqual([]);
 });
 
-// This button used to forward its click to #loadSourceBtn, a control in a source action row
-// that project-source-sync.js removed on its first render. The capture handler in
-// workspace-project-ux.js was already what opened the chooser; with the row gone, it is the
-// only path, so it is pinned here.
 // One closeQuickSwitch (workspace-ux.js) serves every caller: Escape hands focus back to the
 // button, a click elsewhere closes without moving focus, and both leave it marked collapsed.
-test('the work switcher closes on Escape with focus restored and on an outside click', async ({ page }) => {
+// Opening from the keyboard puts focus on the first work, which ui-system.js does from a
+// capture-phase listener because the button's own handler stops the click from bubbling.
+test('the work switcher focuses its first work when opened from the keyboard, and closes on Escape or an outside click', async ({ page }) => {
   const pageErrors = await prepare(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
@@ -566,7 +564,7 @@ test('the work switcher closes on Escape with focus restored and on an outside c
   await page.keyboard.press('Enter');
   await expect(menu).toBeVisible();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('ArrowDown');
+  // Opening from the keyboard moves focus to the first work it can switch to.
   await expect(menu.locator('.workspace-project-quick-switch-item:not([disabled])').first()).toBeFocused();
 
   await page.keyboard.press('Escape');
@@ -574,14 +572,20 @@ test('the work switcher closes on Escape with focus restored and on an outside c
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   await expect(button).toBeFocused();
 
+  // A pointer click opens the menu and leaves focus where the pointer put it.
   await button.click();
   await expect(menu).toBeVisible();
+  await expect(button).toBeFocused();
   await page.locator('#workspaceView > .topbar').evaluate(element => element.click());
   await expect(menu).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(pageErrors).toEqual([]);
 });
 
+// This button used to forward its click to #loadSourceBtn, a control in a source action row
+// that project-source-sync.js removed on its first render. The capture handler in
+// workspace-project-ux.js was already what opened the chooser; with the row gone, it is the
+// only path, so it is pinned here.
 test('an empty work offers its first article from the workbench', async ({ page }) => {
   const pageErrors = await prepare(page);
   await page.setViewportSize({ width: 1440, height: 900 });
