@@ -72,22 +72,13 @@
       .filter(item => !item.hidden && item.offsetParent !== null);
   }
 
-  function closeQuickSwitch({ restoreFocus = false } = {}) {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    const button = document.getElementById('quickSwitchProjectBtn');
-    if (!menu || menu.hidden) return;
-    menu.hidden = true;
-    button?.setAttribute('aria-expanded', 'false');
-    if (restoreFocus) button?.focus();
-  }
-
   document.addEventListener('keydown', event => {
     const menu = document.getElementById('workspaceProjectQuickSwitch');
     if (!menu || menu.hidden) return;
 
     if (event.key === 'Escape') {
       event.preventDefault();
-      closeQuickSwitch({ restoreFocus: true });
+      window.StoryFlowWorkspaceTitle?.closeQuickSwitch?.({ restoreFocus: true });
       return;
     }
 
