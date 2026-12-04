@@ -50,6 +50,58 @@ test('the confirmed-range check sees changes inside confirmed blocks only', asyn
   expect(pageErrors).toEqual([]);
 });
 
+// Import and source sync read a Google Doc through the one parser in google-docs.js
+// (sync through StoryFlowIntegrations.flattenGoogleDocTabs). Sync compares what it parses
+// with what import stored, so this pins the parser's output: the chapter split at the
+// repeated heading level, inline styles, an image placeholder and its warning, a blank-line
+// scene break, and a nested tab with its index and depth.
+test('one Google Docs parser turns a document into the chapters import and sync both use', async ({ page }) => {
+  const pageErrors = await prepare(page);
+  await gotoWorkbench(page);
+  const parsed = await page.evaluate(() => {
+    const paragraph = (style, ...elements) => ({ paragraph: { paragraphStyle: { namedStyleType: style }, elements } });
+    const text = (content, textStyle = {}) => ({ textRun: { content, textStyle } });
+    const doc = {
+      tabs: [{
+        tabProperties: { tabId: 'tab-a', title: '本文', index: 0 },
+        documentTab: {
+          inlineObjects: { 'img-1': { inlineObjectProperties: { embeddedObject: { title: '海' } } } },
+          body: { content: [
+            paragraph('HEADING_1', text('書名\n')),
+            paragraph('HEADING_2', text('第一章\n')),
+            paragraph('NORMAL_TEXT', text('他說'), text('不', { bold: true }), text('要', { italic: true }), text('走', { bold: true, italic: true }), text('。\n')),
+            paragraph('NORMAL_TEXT', text('\n')),
+            paragraph('NORMAL_TEXT', text('刪去', { strikethrough: true }), text('連結', { link: { url: 'https://example.com/' } }), text('`符號`\n')),
+            paragraph('HEADING_2', text('第二章\n')),
+            paragraph('NORMAL_TEXT', { inlineObjectElement: { inlineObjectId: 'img-1' } }, text('\n'))
+          ] }
+        },
+        childTabs: [{
+          tabProperties: { tabId: 'tab-b', title: '番外', index: 0 },
+          documentTab: { body: { content: [paragraph('NORMAL_TEXT', text('沒有標題的分頁。\n'))] } }
+        }]
+      }]
+    };
+    return StoryFlowIntegrations.flattenGoogleDocTabs(doc.tabs);
+  });
+  expect(parsed).toEqual([
+    {
+      id: 'tab-a', title: '本文', index: 0, depth: 0,
+      chapters: [
+        { title: '第一章', draft: '他說**不***要****走***。\n\n~~刪去~~[連結](https://example.com/)\\`符號\\`', headingOrdinal: 0, headingStyle: 'HEADING_2' },
+        { title: '第二章', draft: '![海](storyflow-google-image:img-1)', headingOrdinal: 1, headingStyle: 'HEADING_2' }
+      ],
+      warnings: ['原稿含有 Google Docs 內嵌圖片；目前會保留圖片位置。']
+    },
+    {
+      id: 'tab-b', title: '番外', index: 0, depth: 1,
+      chapters: [{ title: '番外', draft: '沒有標題的分頁。', headingOrdinal: null }],
+      warnings: []
+    }
+  ]);
+  expect(pageErrors).toEqual([]);
+});
+
 test('source sync offers a one-time undo for the active project', async ({ page }) => {
   const pageErrors = await prepare(page);
   await page.goto('/tests/source-sync-history-core.html');
