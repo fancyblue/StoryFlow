@@ -37,7 +37,13 @@ jobs:
 
   chromium-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The job usually takes about four minutes. Chromium's system packages come from the
+    # Ubuntu mirror, and when that download crawled (35 MB at 45 kB/s, 13 minutes, twice in
+    # a row on fancyblue/StoryFlow#199) a single 15-minute job limit cancelled the suite
+    # partway through, with no test failing. The install and the suite now carry limits of
+    # their own: a slow mirror makes the run slower, not cancelled, and a suite that hangs
+    # is still stopped at its own limit.
+    timeout-minutes: 45
     needs: static-validation
     steps:
       - uses: actions/checkout@v7
@@ -46,8 +52,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      - name: Install Chromium and its system packages
+        timeout-minutes: 30
+        run: npx playwright install --with-deps chromium
+      - name: Browser suite
+        timeout-minutes: 12
+        run: npm run test:browser
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
