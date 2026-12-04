@@ -220,6 +220,16 @@
     return output;
   }
 
+  // The one Google Docs → chapters parser. Import (inspectGoogleDoc, refreshChapterSource) and
+  // source sync (project-source-sync.js, through parseGoogleDocumentTabs) must turn the same
+  // document into the same drafts: a sync compares what it parses against what import stored,
+  // so two parsers that drifted would report untouched chapters as changed, or as touching
+  // confirmed text. Sync used to carry its own copy, which had already drifted in its image
+  // warning and in dropping each tab's index.
+  function parseGoogleDocumentTabs(document) {
+    return flattenTabs(document?.tabs || []);
+  }
+
   async function inspectGoogleDoc() {
     const picked = await pickGoogleDoc(), document = await fetchGoogleDocument(picked.id);
     return { id: picked.id, name: picked.name || document.title || 'Google Docs', url: picked.url || `https://docs.google.com/document/d/${picked.id}/edit`, title: document.title || picked.name || 'Google Docs', tabs: flattenTabs(document.tabs || []) };
@@ -459,7 +469,7 @@
   }
 
   Object.assign(StoryFlowIntegrations, {
-    requestAccessToken, restoreGoogleAccess, inspectGoogleDoc, refreshChapterSource,
+    requestAccessToken, restoreGoogleAccess, inspectGoogleDoc, refreshChapterSource, parseGoogleDocumentTabs,
     pickerApiKey, setPickerApiKey, hasGoogleToken: () => Boolean(accessToken),
     pickDrivePhotos, fetchDrivePhoto, listDriveFolders, describeDriveFolder, listDriveFolderPhotos,
     DRIVE_PHOTO_TYPES, DRIVE_READONLY_SCOPE
