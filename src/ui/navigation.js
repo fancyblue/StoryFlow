@@ -207,12 +207,6 @@
     return toggle;
   }
 
-  function closeProjectQuickSwitch() {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    if (menu) menu.hidden = true;
-    document.getElementById('quickSwitchProjectBtn')?.setAttribute('aria-expanded', 'false');
-  }
-
   function cancelNewWorkFlow() {
     pendingNewWork = null;
   }
@@ -244,7 +238,7 @@
   }
 
   function startNewWorkFlow({ source = null, contentMode = null } = {}) {
-    closeProjectQuickSwitch();
+    window.StoryFlowWorkspaceTitle?.closeQuickSwitch?.();
     // A work is written into the connected folder from the moment it is created, so
     // there is no useful half-created state to offer before one is chosen. Every
     // entry point funnels through here, so the guard belongs here rather than on each

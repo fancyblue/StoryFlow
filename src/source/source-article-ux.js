@@ -207,33 +207,6 @@
     }
   }
 
-  function closeQuickSwitch() {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    if (menu) menu.hidden = true;
-    document.getElementById('quickSwitchProjectBtn')?.setAttribute('aria-expanded', 'false');
-  }
-
-  function decorateQuickSwitchMenu() {
-    const menu = document.getElementById('workspaceProjectQuickSwitch');
-    if (!menu || menu.hidden) return;
-    let add = document.getElementById('workspaceQuickNewProject');
-    if (!add) {
-      add = document.createElement('button');
-      add.id = 'workspaceQuickNewProject';
-      add.type = 'button';
-      add.className = 'workspace-project-quick-switch-new';
-      add.innerHTML = '<span aria-hidden="true">＋</span><strong>新增作品</strong>';
-      add.addEventListener('click', event => {
-        event.preventDefault();
-        event.stopPropagation();
-        window.StoryFlowStartNewWork?.();
-      });
-    }
-    const title = menu.querySelector('.workspace-project-quick-switch-title');
-    if (title) title.insertAdjacentElement('afterend', add);
-    else menu.prepend(add);
-  }
-
   function reframeWorkspaceHierarchy() {
     const grid = document.querySelector('.workspace-grid');
     const progress = document.querySelector('.chapter-progress');
@@ -267,7 +240,6 @@
     preparePreviewDialog();
     simplifyGoogleSourceOrigin();
     simplifyChapterGroups();
-    decorateQuickSwitchMenu();
     reframeWorkspaceHierarchy();
     ensureStyleLast();
   }

@@ -1,7 +1,6 @@
 // Source workflow: choose source -> preview normalized content -> confirm -> Smart Split.
 // Existing Google Docs sources can be refreshed and reviewed before the workspace is changed.
 (function () {
-  const { confirmedRangeChanged } = window.StoryFlowShared;
   let pendingSourcePreview = null;
 
   function closeForHandoff(dialog) {

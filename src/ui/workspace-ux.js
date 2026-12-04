@@ -165,6 +165,15 @@
     const projects = projectList();
     const activeId = activeProjectId();
     menu.innerHTML = '<div class="workspace-project-quick-switch-title">切換作品</div>';
+    // 新增作品 is part of the menu, rendered with it on every open. It needs no handler of its
+    // own: navigation.js routes every new-work button, this one included, through the guarded
+    // new-work flow from a capture-phase listener.
+    const add = document.createElement('button');
+    add.id = 'workspaceQuickNewProject';
+    add.type = 'button';
+    add.className = 'workspace-project-quick-switch-new';
+    add.innerHTML = '<span aria-hidden="true">＋</span><strong>新增作品</strong>';
+    menu.appendChild(add);
 
     if (!projects.length) {
       const empty = document.createElement('div');
@@ -199,11 +208,17 @@
     button.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true');
   }
 
-  function closeQuickSwitch() {
+  // The one close for the 切換作品 menu; ui-system, navigation, workspace-project-ux and
+  // source-article-ux call it through StoryFlowWorkspaceTitle.closeQuickSwitch. The button
+  // is always marked collapsed, even when something else already hid the menu, and focus
+  // returns to it only when asked and only if the menu was actually open.
+  function closeQuickSwitch({ restoreFocus = false } = {}) {
     const menu = document.getElementById('workspaceProjectQuickSwitch');
     const button = document.getElementById('quickSwitchProjectBtn');
+    const wasOpen = Boolean(menu && !menu.hidden);
     if (menu) menu.hidden = true;
     button?.setAttribute('aria-expanded', 'false');
+    if (restoreFocus && wasOpen) button?.focus();
   }
 
   function tidyReviewToolbar() {
@@ -221,7 +236,7 @@
     if (select) select.setAttribute('aria-label', '預覽格式');
   }
 
-  window.StoryFlowWorkspaceTitle = { host: ensureTitleSwitch, label: labelSwitch };
+  window.StoryFlowWorkspaceTitle = { host: ensureTitleSwitch, label: labelSwitch, closeQuickSwitch };
   // Renaming the work in the rail renames it in the head as it is typed.
   document.addEventListener('input', event => {
     if (event.target?.id === 'projectTitle') labelSwitch(document.getElementById('quickSwitchProjectBtn'), event.target.value);

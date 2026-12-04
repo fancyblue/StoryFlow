@@ -2,7 +2,7 @@
 // A detached chapter keeps its text and can later be linked back to the same
 // Google Docs heading without creating a duplicate chapter or hitting a dead-end error.
 (function () {
-  const { normalizeTitle, confirmedRangeChanged } = window.StoryFlowShared;
+  const { normalizeTitle } = window.StoryFlowShared;
   const baseImportSelectedTab = window.importSelectedTab;
   if (typeof baseImportSelectedTab !== 'function') return;
 

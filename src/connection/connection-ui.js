@@ -1,20 +1,11 @@
 // Compact connection UX: no dedicated status row. Workspace status lives in the
 // upper-right actions, while the fixed sidebar mirrors it on every app view.
 (function () {
-  const GOOGLE_SESSION_KEY = 'storyflow.google.session.v1';
-  const FOLDER_SESSION_KEY = 'storyflow.folder.session.v1';
-  const CONNECTION_DB = 'storyflow-connections-v1';
-
   function originalGoogleStatus() { return document.getElementById('googleStatus'); }
   function originalFolderStatus() { return document.getElementById('folderStatus'); }
   function googleConnected() { return Boolean(StoryFlowIntegrations.hasGoogleToken?.()); }
   function folderConnected() { return Boolean(document.getElementById('folderDot')?.classList.contains('connected')); }
   function googleRestoring() { return /恢復/.test(originalGoogleStatus()?.textContent || ''); }
-
-  function hasSessionHint(key) {
-    try { return sessionStorage.getItem(key) === '1'; }
-    catch (_) { return false; }
-  }
 
   function ensureSidebarStatus() {
     const sidebar = document.querySelector('.sidebar');
@@ -46,7 +37,6 @@
     block.querySelector('#sidebarFolderConnection').addEventListener('click', () => {
       document.getElementById('folderBtn')?.click();
     });
-    block.querySelector('#sidebarLogoutBtn').addEventListener('click', logoutStoryFlow);
   }
 
   function setSidebarRow(button, connected, restoring, connectedText, disconnectedText) {
@@ -81,47 +71,6 @@
     document.querySelectorAll('#sidebarLogoutBtn').forEach(button => { button.hidden = !showLeave; });
   }
 
-  function deleteConnectionDatabase() {
-    if (!('indexedDB' in window)) return Promise.resolve();
-    return new Promise(resolve => {
-      let settled = false;
-      const finish = () => {
-        if (settled) return;
-        settled = true;
-        resolve();
-      };
-      try {
-        const request = indexedDB.deleteDatabase(CONNECTION_DB);
-        request.onsuccess = finish;
-        request.onerror = finish;
-        request.onblocked = finish;
-        window.setTimeout(finish, 1200);
-      } catch (_) {
-        finish();
-      }
-    });
-  }
-
-  async function logoutStoryFlow() {
-    if (window.StoryFlowLogout?.leaveDevice) {
-      await window.StoryFlowLogout.leaveDevice();
-      return;
-    }
-
-    const ok = window.confirm('離開此裝置？\n\n會清除這個瀏覽器中的 Google 登入、暫存設定與 StoryFlow 資料夾連線；不會刪除資料夾內的 workspace.json、settings.json 或 Markdown。');
-    if (!ok) return;
-
-    try { window.StoryFlowSessionAuth?.forgetSession?.(); } catch (_) {}
-    try {
-      sessionStorage.removeItem(GOOGLE_SESSION_KEY);
-      sessionStorage.removeItem(FOLDER_SESSION_KEY);
-    } catch (_) {}
-    try { StoryFlowIntegrations.setPickerApiKey?.(''); } catch (_) {}
-
-    await deleteConnectionDatabase();
-    location.reload();
-  }
-
   const observed = [
     document.getElementById('googleStatus'),
     document.getElementById('folderStatus'),
@@ -134,7 +83,12 @@
 
   ensureSidebarStatus();
   syncConnectionUi();
-  window.StoryFlowConnectionUi = { sync: syncConnectionUi, logout: logoutStoryFlow };
+  // This module builds #sidebarLogoutBtn but does not handle it: 離開此裝置 has one
+  // implementation, StoryFlowLogout.leaveDevice() in logout-unload-settings.js, which takes the
+  // button's click in the capture phase and is what the Settings page calls too. A second
+  // logout used to live here, with its own confirmation, session keys and database delete; it
+  // could never run, but it would not have followed a change to what leaving clears.
+  window.StoryFlowConnectionUi = { sync: syncConnectionUi };
 })();
 
 // Empty workspace UX. The core keeps one blank in-memory chapter as a compatibility

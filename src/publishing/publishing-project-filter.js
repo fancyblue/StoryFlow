@@ -5,6 +5,7 @@
 // instead, so for the moment between an edit and its write the queue could show an older copy of
 // the other works than every other page did.
 (function () {
+  const { partKey: basePartKey } = window.StoryFlowShared;
 
   let workspaceSnapshot = null;
   let selectedProjectIds = new Set();
@@ -19,9 +20,11 @@
     catch (_) { return JSON.parse(JSON.stringify(value)); }
   }
 
+  // A visual entry is keyed by its work, since Publishing lists every work at once; a longform
+  // part uses the shared key, the same one the publishing output and dashboard use.
   function partKey(part, project, visual = false) {
     if (visual) return `visual:${project?.id || project?.title}:${part.id}`;
-    return part?.id || `${part?.title || 'part'}:${part?.startBlock ?? ''}:${part?.endBlock ?? ''}`;
+    return basePartKey(part);
   }
 
   function statusFor(part) {

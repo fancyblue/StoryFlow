@@ -261,7 +261,7 @@
     if (visualSwitch) visualSwitch.hidden = !visualMode;
     const longformSwitch = document.getElementById('quickSwitchProjectBtn');
     if (longformSwitch) longformSwitch.hidden = visualMode;
-    if (visualMode) document.getElementById('workspaceProjectQuickSwitch')?.setAttribute('hidden', '');
+    if (visualMode) window.StoryFlowWorkspaceTitle?.closeQuickSwitch?.();
     else closeProjectMenu();
     window.StoryFlowWorkspaceTitle?.label?.(visualMode ? visualSwitch : longformSwitch, state.projectTitle);
     const saveStatus = document.getElementById('saveState');

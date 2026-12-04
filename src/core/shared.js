@@ -109,26 +109,5 @@
     };
   }
 
-  // Whether replacing a chapter's text would disturb the blocks the writer already confirmed
-  // in Smart Split. Source creation, whole-work source sync and relinking a detached chapter
-  // each carried a byte-identical copy of this; a block counts as unchanged only when both its
-  // raw text and its strong-boundary flag match. `parseBlocks` is app.js's global, read at call
-  // time because this file loads before it.
-  function blockSignature(block) {
-    return `${block?.raw || ''}\u0000${block?.strongBoundaryAfter ? '1' : '0'}`;
-  }
-
-  function confirmedRangeChanged(chapter, nextDraft) {
-    const confirmed = Number(chapter?.confirmedBlockCount || 0);
-    if (!confirmed) return false;
-    const before = parseBlocks(chapter.draft || '');
-    const after = parseBlocks(nextDraft || '');
-    if (before.length < confirmed || after.length < confirmed) return true;
-    for (let index = 0; index < confirmed; index += 1) {
-      if (blockSignature(before[index]) !== blockSignature(after[index])) return true;
-    }
-    return false;
-  }
-
-  window.StoryFlowShared = { safeName, normalizeTitle, partKey, hasConnectedFolder, platformNames, fillPlatformSelect, pendingMarkCount, esc, whileSaving, confirmedRangeChanged };
+  window.StoryFlowShared = { safeName, normalizeTitle, partKey, hasConnectedFolder, platformNames, fillPlatformSelect, pendingMarkCount, esc, whileSaving };
 })();
