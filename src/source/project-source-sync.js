@@ -374,118 +374,6 @@
     return response.json();
   }
 
-  function escapeMarkdown(text) {
-    return String(text || '').replace(/([\\`])/g, '\\$1');
-  }
-
-  function styleText(text, style, warnings) {
-    let value = escapeMarkdown(text);
-    if (!value) return '';
-    if (style?.weightedFontFamily?.fontFamily) warnings.add('原稿含有字型設定；StoryFlow 會保留文字內容，但不保存字型。');
-    if (style?.strikethrough) value = `~~${value}~~`;
-    if (style?.bold && style?.italic) value = `***${value}***`;
-    else if (style?.bold) value = `**${value}**`;
-    else if (style?.italic) value = `*${value}*`;
-    if (style?.link?.url) value = `[${value}](${style.link.url})`;
-    return value;
-  }
-
-  function paragraphToBlock(paragraph, inlineObjects, warnings) {
-    const namedStyle = paragraph?.paragraphStyle?.namedStyleType || 'NORMAL_TEXT';
-    let markdown = '';
-    let plain = '';
-    for (const element of paragraph?.elements || []) {
-      if (element.textRun) {
-        const text = (element.textRun.content || '').replace(/\n$/, '');
-        markdown += styleText(text, element.textRun.textStyle || {}, warnings);
-        plain += text;
-      } else if (element.inlineObjectElement) {
-        const objectId = element.inlineObjectElement.inlineObjectId;
-        const object = inlineObjects?.[objectId];
-        const title = object?.inlineObjectProperties?.embeddedObject?.title || '圖片';
-        markdown += `![${title}](storyflow-google-image:${objectId})`;
-        plain += '[圖片]';
-        warnings.add('原稿含有 Google Docs 內嵌圖片；目前會保留圖片位置。');
-      }
-    }
-    return { markdown: markdown.trimEnd(), plain: plain.trimEnd(), namedStyle, empty: !plain.trim() && !markdown.trim() };
-  }
-
-  function detectChapterHeadingStyle(blocks) {
-    const counts = new Map();
-    for (const block of blocks) {
-      const match = /^HEADING_([1-6])$/.exec(block.namedStyle || '');
-      if (!match || block.empty) continue;
-      const level = Number(match[1]);
-      counts.set(level, (counts.get(level) || 0) + 1);
-    }
-    const levels = [...counts.keys()].sort((a, b) => a - b);
-    if (!levels.length) return null;
-    const repeated = levels.find(level => counts.get(level) >= 2);
-    return `HEADING_${repeated ?? levels[0]}`;
-  }
-
-  function blocksToDraft(blocks, chapterHeadingStyle = null) {
-    const lines = [];
-    for (const block of blocks) {
-      if (block.empty) {
-        if (lines.length && lines[lines.length - 1] !== '') lines.push('');
-      } else if (!chapterHeadingStyle || block.namedStyle !== chapterHeadingStyle) {
-        lines.push(block.markdown);
-      }
-    }
-    while (lines[0] === '') lines.shift();
-    while (lines[lines.length - 1] === '') lines.pop();
-    return lines.join('\n');
-  }
-
-  function chaptersFromTab(tab) {
-    const content = tab?.documentTab?.body?.content || [];
-    const inlineObjects = tab?.documentTab?.inlineObjects || {};
-    const warnings = new Set();
-    const blocks = [];
-    for (const structural of content) {
-      if (structural.paragraph) blocks.push(paragraphToBlock(structural.paragraph, inlineObjects, warnings));
-    }
-    const headingStyle = detectChapterHeadingStyle(blocks);
-    const headingIndexes = [];
-    if (headingStyle) {
-      blocks.forEach((block, index) => {
-        if (block.namedStyle === headingStyle && !block.empty) headingIndexes.push(index);
-      });
-    }
-    if (!headingIndexes.length) {
-      return {
-        chapters: [{ title: tab.tabProperties?.title || '未命名章節', draft: blocksToDraft(blocks), headingOrdinal: null }],
-        warnings: [...warnings]
-      };
-    }
-    return {
-      chapters: headingIndexes.map((start, ordinal) => ({
-        title: blocks[start].plain.trim() || `第 ${ordinal + 1} 章`,
-        draft: blocksToDraft(blocks.slice(start + 1, headingIndexes[ordinal + 1] ?? blocks.length), headingStyle),
-        headingOrdinal: ordinal,
-        headingStyle
-      })),
-      warnings: [...warnings]
-    };
-  }
-
-  function flattenTabs(tabs, depth = 0, output = []) {
-    for (const tab of tabs || []) {
-      const parsed = chaptersFromTab(tab);
-      output.push({
-        id: tab.tabProperties?.tabId,
-        title: tab.tabProperties?.title || '未命名分頁',
-        depth,
-        chapters: parsed.chapters,
-        warnings: parsed.warnings
-      });
-      flattenTabs(tab.childTabs || [], depth + 1, output);
-    }
-    return output;
-  }
-
   function chapterBelongsToScope(chapter, scope) {
     const source = chapter?.source || chapter?.detachedSource;
     return source?.id === scope.docId && source?.tabId === scope.tabId;
@@ -580,7 +468,7 @@
     const errors = [];
     for (const scope of scopes) {
       const doc = docs.get(scope.docId);
-      const tabs = flattenTabs(doc?.tabs || []);
+      const tabs = StoryFlowIntegrations.flattenGoogleDocTabs(doc?.tabs || []);
       const tab = tabs.find(item => item.id === scope.tabId);
       if (!tab) {
         errors.push(`${scope.docName} › ${scope.tabTitle}：來源分頁已不存在，工作區內容保持不變。`);
@@ -851,6 +739,9 @@
     chooseGoogle: startGoogleMode,
     refresh: refreshWholeProject,
     syncUi,
-    ensureSourceScopes: ensureScopesFromChapters
+    ensureSourceScopes: ensureScopesFromChapters,
+    // source-article-ux.js loads after this file and asks the same two questions.
+    isBlankStarter,
+    meaningfulManualChapter
   };
 })();
